@@ -34,6 +34,7 @@
 // ---------------- Settings ----------------
 const char* DEVICE_ID = "airsense-001";
 
+
 const uint32_t SENSOR_READ_MS      = 1000;
 const uint32_t SENSOR_STALE_MS     = 5000;    // ไม่ได้ค่าใหม่เกินนี้ = valid:false
 const uint32_t DEFAULT_POLL_MS     = 5000;    // ใช้จนกว่า Server จะบอก nextPollMs
