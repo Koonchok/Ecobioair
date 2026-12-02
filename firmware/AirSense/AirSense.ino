@@ -29,7 +29,7 @@
 #define OLED_SDA 21
 #define OLED_SCL 22
 #define RELAY_PIN 26
-#define RELAY_ACTIVE_LOW true   // เปลี่ยนเป็น false ถ้า Relay ทำงานกลับด้าน
+#define RELAY_ACTIVE_LOW false   // เปลี่ยนเป็น false ถ้า Relay ทำงานกลับด้าน
 
 // ---------------- Settings ----------------
 const char* DEVICE_ID = "airsense-001";
