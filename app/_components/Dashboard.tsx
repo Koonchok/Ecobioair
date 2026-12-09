@@ -5,7 +5,7 @@ import Link from "next/link";
 import { aqiFromPm25, AQI_LEVELS } from "@/lib/aqi";
 import { DASHBOARD_POLL_MS } from "@/lib/config";
 import type { CommandStatus, DashboardResponse } from "@/lib/types";
-import "./skibidi.css";
+import "../skibidi.css";
 
 const HISTORY_POINTS = 120; // เก็บกราฟในหน่วยความจำของ Browser เท่านั้น
 
