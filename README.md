@@ -27,8 +27,9 @@ supabase/
   schema.sql  SQL สร้างตาราง วางใน Supabase SQL Editor
 firmware/AirSense/
   AirSense.ino
-  automatic classroom.ino
   secrets.example.h  -> คัดลอกเป็น secrets.h
+firmware/AutomaticClassroom/
+  AutomaticClassroom.ino
 ```
 
 ## ตั้งค่า Supabase (ทำครั้งเดียว)
@@ -85,6 +86,8 @@ curl -X POST http://localhost:3000/api/device/telemetry \
 3. Board: ESP32 Dev Module แล้ว Upload
 4. เปิด Serial Monitor 115200 ดู log
 
+เปิดและอัปโหลดแต่ละบอร์ดจากโฟลเดอร์สเก็ตช์ของตัวเอง: `firmware/AirSense/AirSense.ino` สำหรับ Gateway และ `firmware/AutomaticClassroom/AutomaticClassroom.ino` สำหรับบอร์ดห้องเรียน อย่าวางไฟล์ `.ino` ทั้งสองไว้ในโฟลเดอร์เดียวกัน เพราะ Arduino IDE จะรวมทุก `.ino` ในโฟลเดอร์เดียวเป็นโปรแกรมเดียว
+
 การต่อวงจร: PMS5003 TX→GPIO16, RX→GPIO17 / OLED SDA→21, SCL→22 / อินพุต PWM ของโมดูลพัดลม→GPIO4 / อินพุตโมดูลไฟ→GPIO18
 
 - ห้ามต่อมอเตอร์พัดลมเข้ากับ GPIO โดยตรง ให้ GPIO4 ต่อเข้าขาควบคุมของโมดูลที่รองรับ PWM เท่านั้น
@@ -98,7 +101,7 @@ curl -X POST http://localhost:3000/api/device/telemetry \
 - เปิด `/classroom` จากปุ่ม **ควบคุมห้องเรียน** บน Dashboard; ใช้ PIN/session เดียวกัน
 - ก่อนใช้งานครั้งแรก ให้นำ `supabase/schema.sql` ไปรันซ้ำใน Supabase SQL Editor เพื่อเพิ่มคอลัมน์ห้องเรียน
 - `AirSense.ino` ทำหน้าที่ Gateway: รับ telemetry/คำสั่งจาก API และส่งต่อผ่าน ESP-NOW
-- ใน Serial Monitor ของ Gateway จด `Gateway MAC` และ `Wi-Fi channel` จากนั้นตั้ง `rightBoardAddress` และ `ESPNOW_WIFI_CHANNEL` ใน `automatic classroom.ino` ให้ตรงกัน แล้วอัปโหลดทั้งสองบอร์ด
+- ใน Serial Monitor ของ Gateway จด `Gateway MAC` และ `Wi-Fi channel` จากนั้นตั้ง `rightBoardAddress` และ `ESPNOW_WIFI_CHANNEL` ใน `AutomaticClassroom.ino` ให้ตรงกัน แล้วอัปโหลดทั้งสองบอร์ด
 - ใช้ Wi-Fi 2.4 GHz และตั้ง channel ของเราเตอร์เป็นค่าคงที่เดียวกับ `ESPNOW_WIFI_CHANNEL` (ค่าเริ่มต้น 1); เมื่อเปลี่ยน channel ต้องอัปโหลดบอร์ดฝั่งซ้ายใหม่
 - Firmware ฝั่งห้องเรียนต้องใช้ ESP32 Arduino core 3.x และต้องมี Library `DHT sensor library` กับ `IRremoteESP8266` เพิ่มจากรายการข้างต้น
 - คำสั่งมีอายุ 60 วินาที; หน้าเว็บจะรายงานว่ายืนยันแล้วเมื่อบอร์ดฝั่งซ้าย echo command ID กลับมาใน telemetry

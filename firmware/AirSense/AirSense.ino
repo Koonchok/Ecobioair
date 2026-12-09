@@ -128,7 +128,7 @@ void setupFanPwm() {
 
 void setLight(bool on) {
   lightState = on;
-  digitalWrite(LIGHT_PIN, LIGHT_ACTIVE_LOW ? (on ? LOW : HIGH) : (on ? HIGH : LOW));
+  digitalWrite(LIGHT_PIN, LIGHT_ACTIVE_LOW ? (on ? HIGH : LOW ) : (on ? LOW : HIGH ));
   Serial.printf("[LIGHT] %s\n", on ? "ON" : "OFF");
 }
 
@@ -295,7 +295,11 @@ void postTelemetry() {
   int code = http.POST(payload);
   lastHttpCode = code;
   if (code != 200) {
+    String responseBody = http.getString();
     Serial.printf("[HTTP] telemetry -> %d %s\n", code, code < 0 ? http.errorToString(code).c_str() : "");
+    if (responseBody.length() > 0) {
+      Serial.printf("[HTTP] response body: %s\n", responseBody.c_str());
+    }
     http.end();
     return;
   }

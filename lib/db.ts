@@ -148,6 +148,8 @@ export function explainDbError(e: unknown): string {
     return "SUPABASE_SECRET_KEY ไม่ถูกต้อง (ต้องเป็น Secret key หรือ service_role ไม่ใช่ anon/publishable)";
   if (err.code === "42501" || /permission denied/i.test(msg))
     return "ไม่มีสิทธิ์เข้าถึงตาราง ให้รัน supabase/schema.sql ล่าสุดอีกครั้ง (มีคำสั่ง GRANT) และตรวจว่าใช้ Secret key หรือ service_role ไม่ใช่ anon/publishable";
+  if (err.code === "PGRST204" || err.code === "42703" || /column .* does not exist|could not find the .* column/i.test(msg))
+    return "ตาราง device_state ยังไม่มีคอลัมน์เวอร์ชันล่าสุด ให้นำ supabase/schema.sql ไปรันซ้ำใน Supabase SQL Editor";
   if (err.code === "PGRST205" || err.code === "42P01" || /could not find the (table|function)/i.test(msg))
     return "ไม่พบตารางใน Supabase ยังไม่ได้รัน supabase/schema.sql ใน SQL Editor";
   if (/fetch failed|ENOTFOUND|ECONNREFUSED|Invalid URL|getaddrinfo/i.test(msg))

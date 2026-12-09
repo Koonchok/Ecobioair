@@ -1,3 +1,4 @@
+// Standalone sketch for the ESP-NOW classroom sensor board.
 #include <esp_now.h>
 #include <WiFi.h>
 #include <esp_wifi.h>
