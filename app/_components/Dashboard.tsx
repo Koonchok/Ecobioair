@@ -5,8 +5,21 @@ import Link from "next/link";
 import { aqiFromPm25, AQI_LEVELS } from "@/lib/aqi";
 import { DASHBOARD_POLL_MS } from "@/lib/config";
 import type { CommandStatus, DashboardResponse } from "@/lib/types";
+import "./skibidi.css";
 
 const HISTORY_POINTS = 120; // เก็บกราฟในหน่วยความจำของ Browser เท่านั้น
+
+// คำกวนๆ ตามระดับคุณภาพอากาศ (ลำดับเดียวกับ AQI_LEVELS ถ้ามีมากกว่านี้จะใช้ตัวสุดท้าย)
+const SKIBI_CAPTIONS = [
+  "sigma มาก อากาศสะอาดสุดๆ 🗿",
+  "ok ไม่เลว ยังไม่ skibidi",
+  "เริ่ม mid แล้วนะ 😐",
+  "ฝุ่นเริ่มเข้า toilet แล้ว 🚽",
+  "ฝุ่นแรงมาก fanum tax ปอดเธอ 💀",
+  "ไม่ไหวแล้ว skibidi เต็มห้อง 🚽🚽🚽",
+];
+
+const TICKER = "🚽 SKIBIDI AIR 🚽 ฝุ่นอย่ามายุ่ง 🚽 SIGMA FILTER 🚽 PM2.5 ติดลบ aura 🚽 พัดลมเดือด 🚽 ";
 
 function formatAgo(ms: number): string {
   const s = Math.max(0, Math.round(ms / 1000));
@@ -21,7 +34,7 @@ function formatAgo(ms: number): string {
 const STATUS_TEXT: Record<CommandStatus, string> = {
   none: "ยังไม่มีคำสั่ง",
   pending: "ส่งคำสั่งแล้ว รออุปกรณ์ยืนยัน...",
-  acknowledged: "อุปกรณ์ยืนยันแล้ว",
+  acknowledged: "อุปกรณ์ยืนยันแล้ว ✅ ตัวมันเอง",
   expired: "คำสั่งหมดอายุ (อุปกรณ์ไม่ได้รับภายในเวลาที่กำหนด)",
 };
 
@@ -118,13 +131,20 @@ export default function Dashboard() {
   const t = data?.telemetry ?? null;
   const online = data?.online ?? false;
   const level = t && t.valid ? aqiFromPm25(t.pm25) : null;
+  const levelIdx = level ? Math.max(0, AQI_LEVELS.findIndex((l) => l.label === level.label)) : 0;
+  const caption = SKIBI_CAPTIONS[Math.min(levelIdx, SKIBI_CAPTIONS.length - 1)];
+  const bad = levelIdx >= 3;
   const cmd = data?.command ?? null;
 
   return (
-    <>
+    <div className="skibi">
+      <div className="ticker" aria-hidden="true">
+        <div className="ticker-track">{TICKER.repeat(8)}</div>
+      </div>
+
       <header className="header">
         <div>
-          <h1>AirSense</h1>
+          <h1>AirSense 🚽</h1>
           <p className="muted">{t?.device_id ?? "airsense-001"}</p>
         </div>
         <div className="header-right">
@@ -132,7 +152,7 @@ export default function Dashboard() {
             ควบคุมห้องเรียน
           </Link>
           <span className={`badge ${online ? "online" : "offline"}`}>
-            <span className="dot" /> {online ? "Online" : "Offline"}
+            <span className="dot" /> {online ? "Online (sigma)" : "Offline (cooked)"}
           </span>
           <button className="btn ghost small" onClick={logout}>
             ออกจากระบบ
@@ -143,7 +163,7 @@ export default function Dashboard() {
       {err && <p className="error">{err}</p>}
 
       {!data ? (
-        <p className="muted">{err ? "" : "กำลังโหลด..."}</p>
+        <p className="muted">{err ? "" : "กำลังโหลด... skibidi..."}</p>
       ) : !t ? (
         <section className="card">
           <p>ยังไม่มีข้อมูลจากอุปกรณ์ ตรวจสอบว่า ESP32 เชื่อม Wi-Fi และตั้งค่า API_BASE / DEVICE_TOKEN ถูกต้อง</p>
@@ -153,12 +173,13 @@ export default function Dashboard() {
           <section className="card hero" style={{ borderColor: level?.color }}>
             <div>
               <p className="muted">PM2.5</p>
-              <p className="big">
+              <p className={`big ${bad ? "shake" : ""}`}>
                 {t.valid ? t.pm25 : "--"} <span className="unit">µg/m³</span>
               </p>
               <p className="level" style={{ color: level?.color }}>
                 {t.valid ? level?.label : "เซนเซอร์อ่านค่าไม่ได้"}
               </p>
+              {t.valid && <p className="meme">{caption}</p>}
             </div>
             <Sparkline points={history} />
           </section>
@@ -179,7 +200,7 @@ export default function Dashboard() {
 
       <section className="card">
         <div className="row">
-          <h2>พัดลม</h2>
+          <h2>พัดลม 🌀</h2>
           <span className={`badge ${t?.fanSpeed ? "on" : "off"}`}>
             ความเร็วจากอุปกรณ์: {t ? (t.fanSpeed === 0 ? "ปิด" : `${t.fanSpeed}%`) : "-"}
           </span>
@@ -200,7 +221,7 @@ export default function Dashboard() {
             disabled={sending || !online}
           />
           <div className="row">
-            <span className="muted small">0% = ปิด · 100% = เร็วสุด</span>
+            <span className="muted small">0% = ปิด · 100% = เร็วสุด (max aura)</span>
             <button
               className="btn primary"
               disabled={sending || !online}
@@ -212,7 +233,7 @@ export default function Dashboard() {
         </div>
         <p className="muted small">
           {!online
-            ? "อุปกรณ์ออฟไลน์ ส่งคำสั่งไม่ได้"
+            ? "อุปกรณ์ออฟไลน์ ส่งคำสั่งไม่ได้ (cooked)"
             : cmd
               ? `คำสั่งล่าสุด: พัดลม ${cmd.fanSpeed}% · ไฟ ${cmd.light ? "เปิด" : "ปิด"} · ${STATUS_TEXT[cmd.status]}`
               : STATUS_TEXT.none}
@@ -222,7 +243,7 @@ export default function Dashboard() {
       <section className="card">
         <div className="row">
           <div>
-            <h2>ไฟ</h2>
+            <h2>ไฟ 💡</h2>
             <p className="muted small">
               สถานะจากอุปกรณ์: {t ? (t.light ? "เปิด" : "ปิด") : "-"}
             </p>
@@ -246,7 +267,7 @@ export default function Dashboard() {
           </span>
         ))}
       </footer>
-    </>
+    </div>
   );
 }
 
@@ -273,7 +294,7 @@ function Sparkline({ points }: { points: { t: number; v: number }[] }) {
     .join(" ");
   return (
     <svg className="spark" viewBox={`0 0 ${w} ${h}`} preserveAspectRatio="none" aria-label="PM2.5 trend">
-      <path d={d} fill="none" stroke="currentColor" strokeWidth="2" vectorEffect="non-scaling-stroke" />
+      <path d={d} fill="none" stroke="currentColor" strokeWidth="3" vectorEffect="non-scaling-stroke" />
     </svg>
   );
 }
