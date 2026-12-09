@@ -1,6 +1,7 @@
 "use client";
 
 import { useCallback, useEffect, useRef, useState } from "react";
+import Link from "next/link";
 import { aqiFromPm25, AQI_LEVELS } from "@/lib/aqi";
 import { DASHBOARD_POLL_MS } from "@/lib/config";
 import type { CommandStatus, DashboardResponse } from "@/lib/types";
@@ -28,8 +29,10 @@ export default function Dashboard() {
   const [data, setData] = useState<DashboardResponse | null>(null);
   const [err, setErr] = useState("");
   const [sending, setSending] = useState(false);
+  const [fanSpeed, setFanSpeed] = useState(0);
   const [history, setHistory] = useState<{ t: number; v: number }[]>([]);
   const lastTs = useRef(0);
+  const controlsInitialized = useRef(false);
   const timer = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const load = useCallback(async () => {
@@ -48,6 +51,12 @@ export default function Dashboard() {
       setData(d);
       setErr("");
       const t = d.telemetry;
+      if (t && !controlsInitialized.current) {
+        const reportedFanSpeed =
+          typeof t.fanSpeed === "number" && Number.isFinite(t.fanSpeed) ? t.fanSpeed : 0;
+        setFanSpeed(Math.min(100, Math.max(0, Math.round(reportedFanSpeed))));
+        controlsInitialized.current = true;
+      }
       if (t && t.valid && t.timestamp !== lastTs.current) {
         lastTs.current = t.timestamp;
         setHistory((h) => [...h, { t: t.timestamp, v: t.pm25 }].slice(-HISTORY_POINTS));
@@ -77,13 +86,14 @@ export default function Dashboard() {
     };
   }, [load]);
 
-  async function sendFan(fan: boolean) {
+  async function sendDeviceCommand(nextFanSpeed: number, nextLight: boolean) {
     setSending(true);
+    setErr("");
     try {
       const res = await fetch("/api/device/command", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ fan }),
+        body: JSON.stringify({ fanSpeed: nextFanSpeed, light: nextLight }),
       });
       if (res.status === 401) window.location.reload();
       if (!res.ok) {
@@ -91,6 +101,7 @@ export default function Dashboard() {
         setErr(body.error ?? `ส่งคำสั่งไม่สำเร็จ (HTTP ${res.status})`);
         return;
       }
+      setFanSpeed(nextFanSpeed);
       await load();
     } catch {
       setErr("ส่งคำสั่งไม่สำเร็จ (เชื่อมต่อ Server ไม่ได้)");
@@ -117,6 +128,9 @@ export default function Dashboard() {
           <p className="muted">{t?.device_id ?? "airsense-001"}</p>
         </div>
         <div className="header-right">
+          <Link className="btn ghost small" href="/classroom">
+            ควบคุมห้องเรียน
+          </Link>
           <span className={`badge ${online ? "online" : "offline"}`}>
             <span className="dot" /> {online ? "Online" : "Offline"}
           </span>
@@ -166,25 +180,61 @@ export default function Dashboard() {
       <section className="card">
         <div className="row">
           <h2>พัดลม</h2>
-          <span className={`badge ${t?.fan ? "on" : "off"}`}>
-            สถานะจากอุปกรณ์: {t ? (t.fan ? "ON" : "OFF") : "-"}
+          <span className={`badge ${t?.fanSpeed ? "on" : "off"}`}>
+            ความเร็วจากอุปกรณ์: {t ? (t.fanSpeed === 0 ? "ปิด" : `${t.fanSpeed}%`) : "-"}
           </span>
         </div>
-        <div className="row buttons">
-          <button className="btn primary" disabled={sending || !online} onClick={() => sendFan(true)}>
-            FAN ON
-          </button>
-          <button className="btn" disabled={sending || !online} onClick={() => sendFan(false)}>
-            FAN OFF
-          </button>
+        <div className="fan-control">
+          <label className="fan-slider-label" htmlFor="fan-speed">
+            ความเร็วพัดลม <strong>{fanSpeed}%</strong>
+          </label>
+          <input
+            id="fan-speed"
+            className="fan-slider"
+            type="range"
+            min="0"
+            max="100"
+            step="5"
+            value={fanSpeed}
+            onChange={(event) => setFanSpeed(Number(event.target.value))}
+            disabled={sending || !online}
+          />
+          <div className="row">
+            <span className="muted small">0% = ปิด · 100% = เร็วสุด</span>
+            <button
+              className="btn primary"
+              disabled={sending || !online}
+              onClick={() => sendDeviceCommand(fanSpeed, t?.light ?? false)}
+            >
+              ตั้งค่าความเร็ว
+            </button>
+          </div>
         </div>
         <p className="muted small">
           {!online
             ? "อุปกรณ์ออฟไลน์ ส่งคำสั่งไม่ได้"
             : cmd
-              ? `คำสั่งล่าสุด: ${cmd.fan ? "ON" : "OFF"} · ${STATUS_TEXT[cmd.status]}`
+              ? `คำสั่งล่าสุด: พัดลม ${cmd.fanSpeed}% · ไฟ ${cmd.light ? "เปิด" : "ปิด"} · ${STATUS_TEXT[cmd.status]}`
               : STATUS_TEXT.none}
         </p>
+      </section>
+
+      <section className="card">
+        <div className="row">
+          <div>
+            <h2>ไฟ</h2>
+            <p className="muted small">
+              สถานะจากอุปกรณ์: {t ? (t.light ? "เปิด" : "ปิด") : "-"}
+            </p>
+          </div>
+          <button
+            className={`btn ${t?.light ? "primary" : ""}`}
+            disabled={sending || !online}
+            onClick={() => sendDeviceCommand(t?.fanSpeed ?? fanSpeed, !(t?.light ?? false))}
+          >
+            {t?.light ? "ปิดไฟ" : "เปิดไฟ"}
+          </button>
+        </div>
       </section>
 
       <footer className="legend">

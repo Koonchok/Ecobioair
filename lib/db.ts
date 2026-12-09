@@ -1,7 +1,7 @@
 import "server-only";
 import { NextResponse } from "next/server";
 import { createClient, type SupabaseClient } from "@supabase/supabase-js";
-import type { Command, Telemetry } from "./types";
+import type { ClassroomCommand, ClassroomTelemetry, Command, Telemetry } from "./types";
 
 let client: SupabaseClient | null = null;
 
@@ -27,16 +27,35 @@ export type DeviceStateRow = {
   pm1: number | null;
   pm25: number | null;
   pm10: number | null;
-  fan: boolean;
+  fan_speed: number;
+  light: boolean;
   valid: boolean;
   ack_command_id: string;
   rssi: number | null;
   uptime_s: number | null;
   last_seen_at: string | null;
   command_id: string | null;
-  command_fan: boolean | null;
+  command_fan_speed: number | null;
+  command_light: boolean | null;
   command_created_at: string | null;
   viewer_until: string | null;
+  classroom_temp_in: number | null;
+  classroom_ldr_left: number | null;
+  classroom_pir_detected: boolean | null;
+  classroom_sensor_error: boolean | null;
+  classroom_ac_is_on: boolean | null;
+  classroom_system_off: boolean | null;
+  classroom_emergency_mode: boolean | null;
+  classroom_ir_mode: number | null;
+  classroom_seen_at: string | null;
+  classroom_ack_command_id: string;
+  classroom_command_id: string | null;
+  classroom_command_system_off: boolean | null;
+  classroom_command_emergency_mode: boolean | null;
+  classroom_command_apply_target: boolean | null;
+  classroom_command_target_ac_temp: number | null;
+  classroom_command_ir_mode: number | null;
+  classroom_command_created_at: string | null;
 };
 
 const ms = (iso: string | null) => (iso ? new Date(iso).getTime() : 0);
@@ -48,7 +67,8 @@ export function rowToTelemetry(r: DeviceStateRow): Telemetry | null {
     pm1: r.pm1 ?? 0,
     pm25: r.pm25 ?? 0,
     pm10: r.pm10 ?? 0,
-    fan: r.fan,
+    fanSpeed: r.fan_speed,
+    light: r.light,
     valid: r.valid,
     commandId: r.ack_command_id,
     rssi: r.rssi ?? undefined,
@@ -58,8 +78,54 @@ export function rowToTelemetry(r: DeviceStateRow): Telemetry | null {
 }
 
 export function rowToCommand(r: DeviceStateRow): Command | null {
-  if (!r.command_id || r.command_fan === null || !r.command_created_at) return null;
-  return { id: r.command_id, fan: r.command_fan, createdAt: ms(r.command_created_at) };
+  if (
+    !r.command_id ||
+    r.command_fan_speed === null ||
+    r.command_light === null ||
+    !r.command_created_at
+  ) return null;
+  return {
+    id: r.command_id,
+    fanSpeed: r.command_fan_speed,
+    light: r.command_light,
+    createdAt: ms(r.command_created_at),
+  };
+}
+
+export function rowToClassroomTelemetry(r: DeviceStateRow): ClassroomTelemetry | null {
+  if (!r.classroom_seen_at) return null;
+  return {
+    tempIn: r.classroom_temp_in ?? 0,
+    ldrLeft: r.classroom_ldr_left ?? 0,
+    pirDetected: r.classroom_pir_detected ?? false,
+    sensorError: r.classroom_sensor_error ?? true,
+    acIsOn: r.classroom_ac_is_on ?? false,
+    systemOff: r.classroom_system_off ?? false,
+    emergencyMode: r.classroom_emergency_mode ?? false,
+    irMode: r.classroom_ir_mode ?? 0,
+    timestamp: ms(r.classroom_seen_at),
+  };
+}
+
+export function rowToClassroomCommand(r: DeviceStateRow): ClassroomCommand | null {
+  if (
+    !r.classroom_command_id ||
+    r.classroom_command_system_off === null ||
+    r.classroom_command_emergency_mode === null ||
+    r.classroom_command_apply_target === null ||
+    r.classroom_command_target_ac_temp === null ||
+    r.classroom_command_ir_mode === null ||
+    !r.classroom_command_created_at
+  ) return null;
+  return {
+    id: r.classroom_command_id,
+    systemOff: r.classroom_command_system_off,
+    emergencyMode: r.classroom_command_emergency_mode,
+    applyTarget: r.classroom_command_apply_target,
+    targetAcTemp: r.classroom_command_target_ac_temp,
+    irMode: r.classroom_command_ir_mode,
+    createdAt: ms(r.classroom_command_created_at),
+  };
 }
 
 export function isViewerActive(r: DeviceStateRow, now: number): boolean {

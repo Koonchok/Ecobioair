@@ -9,7 +9,9 @@ create table if not exists public.device_state (
   pm1             integer,
   pm25            integer,
   pm10            integer,
-  fan             boolean not null default false,
+  fan             boolean not null default false, -- legacy
+  fan_speed       integer not null default 0,
+  light           boolean not null default false,
   valid           boolean not null default false,
   ack_command_id  text not null default '',
   rssi            integer,
@@ -18,12 +20,58 @@ create table if not exists public.device_state (
 
   -- คำสั่งล่าสุดจาก Dashboard
   command_id         text,
-  command_fan        boolean,
+  command_fan        boolean, -- legacy
+  command_fan_speed  integer,
+  command_light      boolean,
   command_created_at timestamptz,
 
   -- มีคนเปิด Dashboard อยู่ถึงเวลานี้ (ใช้ปรับความถี่การส่งของ ESP32)
-  viewer_until    timestamptz
+  viewer_until    timestamptz,
+
+  -- สถานะเซนเซอร์และแอร์จากบอร์ดห้องเรียน
+  classroom_temp_in          real,
+  classroom_ldr_left          integer,
+  classroom_pir_detected      boolean,
+  classroom_sensor_error      boolean,
+  classroom_ac_is_on          boolean,
+  classroom_system_off        boolean,
+  classroom_emergency_mode    boolean,
+  classroom_ir_mode           integer,
+  classroom_seen_at           timestamptz,
+  classroom_ack_command_id    text not null default '',
+
+  -- คำสั่งล่าสุดจากหน้า Classroom
+  classroom_command_id                    text,
+  classroom_command_system_off            boolean,
+  classroom_command_emergency_mode        boolean,
+  classroom_command_apply_target          boolean,
+  classroom_command_target_ac_temp        integer,
+  classroom_command_ir_mode               integer,
+  classroom_command_created_at            timestamptz
 );
+
+alter table public.device_state
+  add column if not exists fan_speed integer not null default 0,
+  add column if not exists light boolean not null default false,
+  add column if not exists command_fan_speed integer,
+  add column if not exists command_light boolean,
+  add column if not exists classroom_temp_in real,
+  add column if not exists classroom_ldr_left integer,
+  add column if not exists classroom_pir_detected boolean,
+  add column if not exists classroom_sensor_error boolean,
+  add column if not exists classroom_ac_is_on boolean,
+  add column if not exists classroom_system_off boolean,
+  add column if not exists classroom_emergency_mode boolean,
+  add column if not exists classroom_ir_mode integer,
+  add column if not exists classroom_seen_at timestamptz,
+  add column if not exists classroom_ack_command_id text not null default '',
+  add column if not exists classroom_command_id text,
+  add column if not exists classroom_command_system_off boolean,
+  add column if not exists classroom_command_emergency_mode boolean,
+  add column if not exists classroom_command_apply_target boolean,
+  add column if not exists classroom_command_target_ac_temp integer,
+  add column if not exists classroom_command_ir_mode integer,
+  add column if not exists classroom_command_created_at timestamptz;
 
 insert into public.device_state (device_id)
 values ('airsense-001')

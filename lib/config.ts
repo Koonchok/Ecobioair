@@ -5,6 +5,9 @@ export const DEVICE_ID = "airsense-001";
 /** ถ้าไม่ได้รับ telemetry เกินเวลานี้ ถือว่า Offline (คำนวณด้วยเวลาฝั่ง Server) */
 export const ONLINE_WINDOW_MS = 45_000;
 
+/** เวลาสูงสุดที่ข้อมูลจากบอร์ดห้องเรียนยังถือว่า Online */
+export const CLASSROOM_ONLINE_WINDOW_MS = 45_000;
+
 /** คำสั่งที่เก่ากว่านี้จะไม่ถูกส่งให้ ESP32 อีก (ป้องกันพัดลมเปิดเองตอนอุปกรณ์กลับมาออนไลน์) */
 export const COMMAND_MAX_AGE_MS = 60_000;
 

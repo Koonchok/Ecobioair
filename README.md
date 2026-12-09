@@ -1,7 +1,7 @@
 # AirSense — PMS5003 + ESP32 + Next.js + Vercel
 
 ระบบวัดฝุ่น PM1.0 / PM2.5 / PM10 ด้วย ESP32 + PMS5003 แสดงผลบน Dashboard (Next.js บน Vercel)
-และสั่งเปิด/ปิดพัดลมผ่าน Relay ได้จากหน้าเว็บ โดยใช้ Supabase (PostgreSQL) เก็บสถานะล่าสุด
+และปรับความเร็วพัดลมพร้อมควบคุมไฟจากหน้าเว็บ โดยใช้ Supabase (PostgreSQL) เก็บสถานะล่าสุด
 
 แผนและคู่มือฉบับเต็มอยู่ที่ [docs/PLAN.md](docs/PLAN.md) (แผนเดิมใช้ Upstash Redis ตอนนี้เปลี่ยนเป็น Supabase แล้ว)
 ไฟล์นี้สรุปวิธีใช้งานโค้ดจริงและจุดที่ต่างจากแผน
@@ -13,9 +13,10 @@ app/
   api/auth/login/route.ts      POST  เข้าสู่ระบบด้วย PIN (มี rate limit)
   api/auth/logout/route.ts     POST  ออกจากระบบ
   api/dashboard/route.ts       GET   ข้อมูลล่าสุด + สถานะคำสั่ง (ต้องมี session)
+  api/classroom/route.ts       GET/POST  สถานะและคำสั่งควบคุมห้องเรียน (ต้องมี session)
   api/device/telemetry/route.ts POST ESP32 ส่งค่า + ได้คำสั่งกลับใน response
   api/device/command/route.ts  POST  Dashboard ส่งคำสั่ง / GET ESP32 อ่านคำสั่ง (สำรอง)
-  _components/                 Dashboard + Login (Client Components)
+  _components/                 Dashboard + Classroom + Login (Client Components)
 lib/
   config.ts   ค่าตั้งทั้งหมด (polling, TTL, rate limit)
   auth.ts     Device token, PIN, session cookie (HMAC)
@@ -26,6 +27,7 @@ supabase/
   schema.sql  SQL สร้างตาราง วางใน Supabase SQL Editor
 firmware/AirSense/
   AirSense.ino
+  automatic classroom.ino
   secrets.example.h  -> คัดลอกเป็น secrets.h
 ```
 
@@ -66,7 +68,7 @@ npm run dev
 curl -X POST http://localhost:3000/api/device/telemetry \
   -H "Authorization: Bearer YOUR_DEVICE_TOKEN" \
   -H "Content-Type: application/json" \
-  -d '{"device_id":"airsense-001","pm1":8,"pm25":15,"pm10":24,"fan":false,"valid":true,"commandId":""}'
+  -d '{"device_id":"airsense-001","pm1":8,"pm25":15,"pm10":24,"fanSpeed":35,"light":false,"valid":true,"commandId":""}'
 ```
 
 ## Deploy บน Vercel
@@ -83,7 +85,23 @@ curl -X POST http://localhost:3000/api/device/telemetry \
 3. Board: ESP32 Dev Module แล้ว Upload
 4. เปิด Serial Monitor 115200 ดู log
 
-การต่อวงจรเหมือนแผนเดิม: PMS5003 TX→GPIO16, RX→GPIO17 / OLED SDA→21, SCL→22 / Relay IN→26
+การต่อวงจร: PMS5003 TX→GPIO16, RX→GPIO17 / OLED SDA→21, SCL→22 / อินพุต PWM ของโมดูลพัดลม→GPIO4 / อินพุตโมดูลไฟ→GPIO18
+
+- ห้ามต่อมอเตอร์พัดลมเข้ากับ GPIO โดยตรง ให้ GPIO4 ต่อเข้าขาควบคุมของโมดูลที่รองรับ PWM เท่านั้น
+- ตั้งค่า active-low ของโมดูลไฟได้ที่ `LIGHT_ACTIVE_LOW` ใน `AirSense.ino` (ค่าเริ่มต้น `false` คือ HIGH=เปิด)
+- บอร์ด ESP32-WROOM/DevKit V1 ใช้ GPIO6 ไม่ได้ เพราะต่ออยู่กับ SPI flash ภายใน จึงใช้ GPIO18 สำหรับไฟแทน
+- สไลเดอร์ปรับความเร็ว 0–100%; ค่า 0 คือหยุดพัดลม ค่า PWM ใช้ 25 kHz ปรับได้ที่ `FAN_PWM_FREQ_HZ`
+- ก่อนใช้กับฐานข้อมูลเดิม ให้นำ `supabase/schema.sql` ไปรันซ้ำเพื่อเพิ่มคอลัมน์ความเร็วพัดลมและไฟ
+
+### หน้าและบอร์ดห้องเรียน
+
+- เปิด `/classroom` จากปุ่ม **ควบคุมห้องเรียน** บน Dashboard; ใช้ PIN/session เดียวกัน
+- ก่อนใช้งานครั้งแรก ให้นำ `supabase/schema.sql` ไปรันซ้ำใน Supabase SQL Editor เพื่อเพิ่มคอลัมน์ห้องเรียน
+- `AirSense.ino` ทำหน้าที่ Gateway: รับ telemetry/คำสั่งจาก API และส่งต่อผ่าน ESP-NOW
+- ใน Serial Monitor ของ Gateway จด `Gateway MAC` และ `Wi-Fi channel` จากนั้นตั้ง `rightBoardAddress` และ `ESPNOW_WIFI_CHANNEL` ใน `automatic classroom.ino` ให้ตรงกัน แล้วอัปโหลดทั้งสองบอร์ด
+- ใช้ Wi-Fi 2.4 GHz และตั้ง channel ของเราเตอร์เป็นค่าคงที่เดียวกับ `ESPNOW_WIFI_CHANNEL` (ค่าเริ่มต้น 1); เมื่อเปลี่ยน channel ต้องอัปโหลดบอร์ดฝั่งซ้ายใหม่
+- Firmware ฝั่งห้องเรียนต้องใช้ ESP32 Arduino core 3.x และต้องมี Library `DHT sensor library` กับ `IRremoteESP8266` เพิ่มจากรายการข้างต้น
+- คำสั่งมีอายุ 60 วินาที; หน้าเว็บจะรายงานว่ายืนยันแล้วเมื่อบอร์ดฝั่งซ้าย echo command ID กลับมาใน telemetry
 
 ## สิ่งที่ปรับจากแผนเดิม (และเหตุผล)
 
@@ -97,7 +115,7 @@ curl -X POST http://localhost:3000/api/device/telemetry \
 | คำนวณ Online | ใช้ `Date.now()` ของ Browser | คำนวณที่ Server | นาฬิกามือถือ/คอมที่คลาดเคลื่อนทำให้แสดงผิดได้ |
 | TLS บน ESP32 | ตัวอย่างใช้ `setInsecure()` | ค่าเริ่มต้นตรวจ certificate ด้วย `ROOT_CA` มีสวิตช์ `ALLOW_INSECURE_TLS` ไว้ทดลองเท่านั้น | ป้องกัน MITM |
 | ความปลอดภัย API | อยู่ใน "แผนพัฒนาต่อ" | ทำแล้ว: rate limit login (ผิด 5 ครั้ง ล็อก 15 นาทีต่อ IP), ตรวจ Origin + SameSite=Strict cookie (CSRF), จำกัด body 1KB, validate ค่า, เทียบ token/PIN แบบ constant-time | ต้นทุนต่ำ ควรมีตั้งแต่แรก |
-| Fail-safe | ยังไม่กำหนด | ESP32 ปิดพัดลมเองถ้าติดต่อ Server ไม่ได้ 30 นาที (ปรับ/ปิดได้) และ Relay เริ่มต้น OFF | ตามข้อ 17.6 |
+| Fail-safe | ยังไม่กำหนด | ESP32 ตั้งความเร็วพัดลมเป็น 0 ถ้าติดต่อ Server ไม่ได้ 30 นาที (ปรับ/ปิดได้) | ตามข้อ 17.6 |
 | Dashboard refresh | ทุก 2 วินาที | ทุก 3 วินาที และหยุดเมื่อแท็บถูกซ่อน | ประหยัด request |
 | Tailwind | แนะนำให้ใช้ | ใช้ CSS ธรรมดา (`app/globals.css`) | dependency น้อย ติดตั้งง่าย จะเปลี่ยนเป็น Tailwind ทีหลังได้ |
 
@@ -115,7 +133,7 @@ curl -X POST http://localhost:3000/api/device/telemetry \
 
 ### ข้อจำกัดที่ยังเหลือ
 
-- `fan` ที่ ESP32 รายงาน = สถานะที่ firmware สั่ง Relay ไม่ได้ยืนยันว่าพัดลมหมุนจริง
+- ความเร็วพัดลมที่แสดงเป็นค่า PWM ที่ firmware สั่งโมดูล ไม่ได้ยืนยันรอบหมุนจริง (ไม่มี tachometer)
 - ESP32 เก็บ `lastCommandId` ใน RAM ถ้ารีบูตภายใน 60 วินาทีหลังสั่ง จะทำคำสั่งล่าสุดซ้ำอีกครั้ง (ผลลัพธ์เหมือนเดิม)
 - Root CA ของ Vercel อาจเปลี่ยนในอนาคต ถ้า ESP32 ขึ้น error TLS ให้ export Root CA ใหม่
 - PIN เดียวใช้ร่วมกันทุกคน ไม่มีระบบผู้ใช้หลายบัญชี

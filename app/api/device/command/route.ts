@@ -19,32 +19,47 @@ export async function GET(req: Request) {
       .maybeSingle<DeviceStateRow>();
     if (dbErr) return dbFailure("command GET", dbErr);
     const cmd = data ? rowToCommand(data) : null;
-    if (!isCommandFresh(cmd, Date.now())) return json({ id: null, fan: false });
-    return json({ id: cmd.id, fan: cmd.fan, createdAt: cmd.createdAt });
+    if (!isCommandFresh(cmd, Date.now())) return json({ id: null, fanSpeed: 0, light: false });
+    return json({
+      id: cmd.id,
+      fanSpeed: cmd.fanSpeed,
+      light: cmd.light,
+      createdAt: cmd.createdAt,
+    });
   } catch (e) {
     return dbFailure("command GET", e);
   }
 }
 
-/** Dashboard ส่งคำสั่งเปิด/ปิดพัดลม */
+/** Dashboard ส่งความเร็วพัดลมและสถานะไฟ */
 export async function POST(req: Request) {
   try {
     if (!sameOrigin(req)) return error(403, "Bad origin");
     if (!(await hasValidSession())) return error(401, "Unauthorized");
 
-    const body = (await readJsonBody(req)) as { fan?: unknown } | null;
-    if (typeof body?.fan !== "boolean") return error(400, "fan must be boolean");
+    const body = (await readJsonBody(req)) as { fanSpeed?: unknown; light?: unknown } | null;
+    if (
+      typeof body?.fanSpeed !== "number" ||
+      !Number.isInteger(body.fanSpeed) ||
+      body.fanSpeed < 0 ||
+      body.fanSpeed > 100 ||
+      typeof body.light !== "boolean"
+    ) {
+      return error(400, "fanSpeed must be an integer from 0 to 100 and light must be boolean");
+    }
 
     const command: Command = {
       id: crypto.randomUUID().replace(/-/g, "").slice(0, 16),
-      fan: body.fan,
+      fanSpeed: body.fanSpeed,
+      light: body.light,
       createdAt: Date.now(),
     };
     const { error: dbErr } = await db()
       .from("device_state")
       .update({
         command_id: command.id,
-        command_fan: command.fan,
+        command_fan_speed: command.fanSpeed,
+        command_light: command.light,
         command_created_at: new Date(command.createdAt).toISOString(),
       })
       .eq("device_id", DEVICE_ID);

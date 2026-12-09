@@ -6,7 +6,13 @@ export function isCommandFresh(cmd: Command | null, now: number): cmd is Command
 }
 
 export function isAcknowledged(cmd: Command | null, t: Telemetry | null): boolean {
-  return !!cmd && !!t && t.commandId === cmd.id && t.fan === cmd.fan;
+  return (
+    !!cmd &&
+    !!t &&
+    t.commandId === cmd.id &&
+    t.fanSpeed === cmd.fanSpeed &&
+    t.light === cmd.light
+  );
 }
 
 export function commandStatus(
