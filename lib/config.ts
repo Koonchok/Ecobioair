@@ -16,7 +16,7 @@ export const COMMAND_MAX_AGE_MS = 60_000;
  * - มีคนเปิด Dashboard อยู่ หรือมีคำสั่งค้าง -> ถี่
  * - ไม่มีใครดู -> ห่าง (ประหยัด request ของ Supabase / Vercel)
  */
-export const DEVICE_POLL_FAST_MS = 500;
+export const DEVICE_POLL_FAST_MS = 2_00;
 export const DEVICE_POLL_SLOW_MS = 15_000;
 
 /** Dashboard ที่เปิดอยู่จะ "ประกาศตัว" ไว้นานเท่านี้ */
