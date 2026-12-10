@@ -2,8 +2,8 @@ import type { Metadata, Viewport } from "next";
 import "./globals.css";
 
 export const metadata: Metadata = {
-  title: "AirSense",
-  description: "PMS5003 + ESP32 air quality dashboard",
+  title: "Automatic Classroom Rush",
+  description: "Automatic classroom control dashboard",
 };
 
 export const viewport: Viewport = {

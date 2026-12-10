@@ -54,6 +54,9 @@ typedef struct struct_message {
   bool emergencyMode;
   bool applyTarget;
   uint64_t commandId;
+  bool applyLights;
+  bool lightLeft;
+  bool lightRight;
 } struct_message;
 
 
@@ -198,6 +201,9 @@ void sendClassroomCommand(JsonObject command, const uint8_t* mac) {
   outgoing.applyTarget = command["applyTarget"] | false;
   outgoing.targetAcTemp = command["targetAcTemp"] | 25;
   outgoing.irMode = command["irMode"] | 0;
+  outgoing.applyLights = command["applyLights"] | false;
+  outgoing.lightLeft = command["lightLeft"] | false;
+  outgoing.lightRight = command["lightRight"] | false;
   outgoing.commandId = commandId;
   const esp_err_t result = esp_now_send(mac, (const uint8_t*)&outgoing, sizeof(outgoing));
   if (result != ESP_OK) Serial.printf("[ESP-NOW] command send failed: %d\n", result);

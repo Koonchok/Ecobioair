@@ -46,6 +46,8 @@ typedef struct struct_message {
   int msgType; bool pirDetected; int ldrLeft; float tempIn;
   bool leftSensorError; bool acIsOnByIR; int irMode;
   int targetAcTemp; bool systemOff; bool emergencyMode; 
+  bool applyTarget; uint64_t commandId;
+  bool applyLights; bool lightLeft; bool lightRight;
 } struct_message;
 
 struct_message incomingData;
@@ -136,6 +138,8 @@ int currentRightAngle = 0;
 unsigned long lastServoStep = 0;
 bool stateLightLeft = false;
 bool stateLightRight = false;
+bool manualLightLeft = false;
+bool manualLightRight = false;
 int sweepStateLeft = 0;
 int sweepStateRight = 0;
 
@@ -158,10 +162,14 @@ void triggerSweepByLight() {
   }
 }
 
-void syncControlToLeft(int irModeVal, int acTempVal, bool sysOffVal, bool emergVal) {
+void syncControlToLeft(int irModeVal, int acTempVal, bool sysOffVal, bool emergVal, bool applyTargetVal = false, bool applyLightsVal = false, bool lightLeftVal = false, bool lightRightVal = false) {
   outgoingData.msgType = 2; outgoingData.irMode = irModeVal;
   outgoingData.targetAcTemp = acTempVal; outgoingData.systemOff = sysOffVal;
   outgoingData.emergencyMode = emergVal;
+  outgoingData.applyTarget = applyTargetVal;
+  outgoingData.applyLights = applyLightsVal;
+  outgoingData.lightLeft = lightLeftVal;
+  outgoingData.lightRight = lightRightVal;
   esp_now_send(leftBoardAddress, (uint8_t *) &outgoingData, sizeof(outgoingData));
 }
 
@@ -173,6 +181,18 @@ void OnDataRecv(const esp_now_recv_info * info, const uint8_t *incomingDataBytes
     tempInVal = incomingData.tempIn; leftBoardSensorErr = incomingData.leftSensorError;
     acIsOnFromIR = incomingData.acIsOnByIR;
     if (pirState) lastMotionTime = millis();
+  } else if (incomingData.msgType == 2 && incomingData.applyLights) {
+    if (incomingData.lightLeft != manualLightLeft) {
+      manualLightLeft = incomingData.lightLeft;
+      sweepStateLeft = 1;
+    }
+    if (incomingData.lightRight != manualLightRight) {
+      manualLightRight = incomingData.lightRight;
+      sweepStateRight = 1;
+    }
+    Serial.printf("[WEB] คำสั่งไฟ: ซ้าย=%s ขวา=%s\n",
+                  incomingData.lightLeft ? "เปิด" : "ปิด",
+                  incomingData.lightRight ? "เปิด" : "ปิด");
   }
 }
 

@@ -49,6 +49,9 @@ export type ClassroomCommand = {
   applyTarget: boolean;
   targetAcTemp: number;
   irMode: number;
+  lightLeft: boolean;
+  lightRight: boolean;
+  applyLights: boolean;
   createdAt: number;
 };
 

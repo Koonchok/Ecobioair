@@ -141,6 +141,9 @@ export async function POST(req: Request) {
             applyTarget: freshClassroomCommand.applyTarget,
             targetAcTemp: freshClassroomCommand.targetAcTemp,
             irMode: freshClassroomCommand.irMode,
+            applyLights: freshClassroomCommand.applyLights,
+            lightLeft: freshClassroomCommand.lightLeft,
+            lightRight: freshClassroomCommand.lightRight,
           }
         : null,
       nextPollMs: isViewerActive(data, now) || pending || classroomPending

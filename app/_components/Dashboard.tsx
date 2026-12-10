@@ -149,7 +149,7 @@ export default function Dashboard() {
         </div>
         <div className="header-right">
           <Link className="btn ghost small" href="/classroom">
-            ควบคุมห้องเรียน
+            Automatic Classroom Rush
           </Link>
           <span className={`badge ${online ? "online" : "offline"}`}>
             <span className="dot" /> {online ? "Online (sigma)" : "Offline (cooked)"}

@@ -61,6 +61,9 @@ export async function POST(req: Request) {
     const applyTarget = body?.applyTarget;
     const targetAcTemp = body?.targetAcTemp;
     const irMode = body?.irMode;
+    const lightLeft = body?.lightLeft;
+    const lightRight = body?.lightRight;
+    const applyLights = body?.applyLights;
     if (
       typeof body?.systemOff !== "boolean" ||
       typeof body.emergencyMode !== "boolean" ||
@@ -72,6 +75,9 @@ export async function POST(req: Request) {
       !Number.isInteger(irMode) ||
       irMode < 0 ||
       irMode > 3 ||
+      typeof lightLeft !== "boolean" ||
+      typeof lightRight !== "boolean" ||
+      typeof applyLights !== "boolean" ||
       (applyTarget && (body.systemOff || body.emergencyMode || irMode !== 0))
     ) {
       return error(400, "Invalid classroom command");
@@ -84,6 +90,9 @@ export async function POST(req: Request) {
       applyTarget,
       targetAcTemp,
       irMode,
+      lightLeft,
+      lightRight,
+      applyLights,
       createdAt: Date.now(),
     };
     const { error: dbErr } = await db()
@@ -95,6 +104,9 @@ export async function POST(req: Request) {
         classroom_command_apply_target: command.applyTarget,
         classroom_command_target_ac_temp: command.targetAcTemp,
         classroom_command_ir_mode: command.irMode,
+        classroom_command_light_left: command.lightLeft,
+        classroom_command_light_right: command.lightRight,
+        classroom_command_apply_lights: command.applyLights,
         classroom_command_created_at: new Date(command.createdAt).toISOString(),
       })
       .eq("device_id", DEVICE_ID);

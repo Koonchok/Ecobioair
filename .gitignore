@@ -10,6 +10,7 @@ next-env.d.ts
 .env.local
 .env.*.local
 firmware/AirSense/secrets.h
+firmware/AutomaticClassroomRushGateway/secrets.h
 
 .DS_Store
 Thumbs.db

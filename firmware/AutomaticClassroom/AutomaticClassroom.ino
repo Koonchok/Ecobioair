@@ -32,6 +32,7 @@ typedef struct struct_message {
   int targetAcTemp; bool systemOff; bool emergencyMode; 
   bool applyTarget;
   uint64_t commandId;
+  bool applyLights; bool lightLeft; bool lightRight;
 } struct_message;
 
 struct_message outgoingData;

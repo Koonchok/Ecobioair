@@ -55,6 +55,9 @@ export type DeviceStateRow = {
   classroom_command_apply_target: boolean | null;
   classroom_command_target_ac_temp: number | null;
   classroom_command_ir_mode: number | null;
+  classroom_command_light_left: boolean | null;
+  classroom_command_light_right: boolean | null;
+  classroom_command_apply_lights: boolean | null;
   classroom_command_created_at: string | null;
 };
 
@@ -115,6 +118,9 @@ export function rowToClassroomCommand(r: DeviceStateRow): ClassroomCommand | nul
     r.classroom_command_apply_target === null ||
     r.classroom_command_target_ac_temp === null ||
     r.classroom_command_ir_mode === null ||
+    r.classroom_command_light_left === null ||
+    r.classroom_command_light_right === null ||
+    r.classroom_command_apply_lights === null ||
     !r.classroom_command_created_at
   ) return null;
   return {
@@ -124,6 +130,9 @@ export function rowToClassroomCommand(r: DeviceStateRow): ClassroomCommand | nul
     applyTarget: r.classroom_command_apply_target,
     targetAcTemp: r.classroom_command_target_ac_temp,
     irMode: r.classroom_command_ir_mode,
+    lightLeft: r.classroom_command_light_left,
+    lightRight: r.classroom_command_light_right,
+    applyLights: r.classroom_command_apply_lights,
     createdAt: ms(r.classroom_command_created_at),
   };
 }

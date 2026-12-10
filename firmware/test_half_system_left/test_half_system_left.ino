@@ -26,6 +26,8 @@ typedef struct struct_message {
   int msgType; bool pirDetected; int ldrLeft; float tempIn;
   bool leftSensorError; bool acIsOnByIR; int irMode;
   int targetAcTemp; bool systemOff; bool emergencyMode; 
+  bool applyTarget; uint64_t commandId;
+  bool applyLights; bool lightLeft; bool lightRight;
 } struct_message;
 
 struct_message outgoingData;
@@ -73,6 +75,9 @@ void OnDataRecv(const esp_now_recv_info * info, const uint8_t *incomingDataBytes
   memcpy(&incomingData, incomingDataBytes, sizeof(incomingData));
   
   if (incomingData.msgType == 2) {
+    if (incomingData.applyLights) {
+      esp_now_send(rightBoardAddress, incomingDataBytes, len);
+    }
     if (isSystemOff != incomingData.systemOff) {
       isSystemOff = incomingData.systemOff;
       Serial.println(isSystemOff ? "\n[SYNC] สวิตช์ปิดระบบ -> หยุดการทำงานฝั่งซ้าย!" : "\n[SYNC] เปิดสวิตช์ -> กลับมาทำงานปกติ");

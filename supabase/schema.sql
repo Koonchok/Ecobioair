@@ -47,6 +47,9 @@ create table if not exists public.device_state (
   classroom_command_apply_target          boolean,
   classroom_command_target_ac_temp        integer,
   classroom_command_ir_mode               integer,
+  classroom_command_light_left            boolean not null default false,
+  classroom_command_light_right           boolean not null default false,
+  classroom_command_apply_lights          boolean not null default false,
   classroom_command_created_at            timestamptz
 );
 
@@ -71,6 +74,9 @@ alter table public.device_state
   add column if not exists classroom_command_apply_target boolean,
   add column if not exists classroom_command_target_ac_temp integer,
   add column if not exists classroom_command_ir_mode integer,
+  add column if not exists classroom_command_light_left boolean not null default false,
+  add column if not exists classroom_command_light_right boolean not null default false,
+  add column if not exists classroom_command_apply_lights boolean not null default false,
   add column if not exists classroom_command_created_at timestamptz;
 
 insert into public.device_state (device_id)

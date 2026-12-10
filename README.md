@@ -30,6 +30,9 @@ firmware/AirSense/
   secrets.example.h  -> คัดลอกเป็น secrets.h
 firmware/AutomaticClassroom/
   AutomaticClassroom.ino
+firmware/AutomaticClassroomRushGateway/
+  AutomaticClassroomRushGateway.ino
+  secrets.example.h  -> คัดลอกเป็น secrets.h
 ```
 
 ## ตั้งค่า Supabase (ทำครั้งเดียว)
@@ -77,7 +80,7 @@ curl -X POST http://localhost:3000/api/device/telemetry \
 1. Push โปรเจกต์ขึ้น GitHub (ไฟล์ `.env.local` และ `secrets.h` ถูก ignore แล้ว)
 2. Vercel > Import Project > Framework: Next.js
 3. ใส่ Environment Variables 5 ตัวตาม `.env.example` (`SUPABASE_URL`, `SUPABASE_SECRET_KEY`, `DEVICE_TOKEN`, `DASHBOARD_PIN`, `SESSION_SECRET`) แล้ว Deploy
-4. ใส่ Production URL ใน `firmware/AirSense/secrets.h`
+4. ใส่ Production URL ใน `secrets.h` ของ Gateway ที่นำไปใช้งาน
 
 ## Firmware
 
@@ -86,7 +89,7 @@ curl -X POST http://localhost:3000/api/device/telemetry \
 3. Board: ESP32 Dev Module แล้ว Upload
 4. เปิด Serial Monitor 115200 ดู log
 
-เปิดและอัปโหลดแต่ละบอร์ดจากโฟลเดอร์สเก็ตช์ของตัวเอง: `firmware/AirSense/AirSense.ino` สำหรับ Gateway และ `firmware/AutomaticClassroom/AutomaticClassroom.ino` สำหรับบอร์ดห้องเรียน อย่าวางไฟล์ `.ino` ทั้งสองไว้ในโฟลเดอร์เดียวกัน เพราะ Arduino IDE จะรวมทุก `.ino` ในโฟลเดอร์เดียวเป็นโปรแกรมเดียว
+เปิดและอัปโหลดแต่ละบอร์ดจากโฟลเดอร์สเก็ตช์ของตัวเอง อย่าวางไฟล์ `.ino` จากคนละโฟลเดอร์ไว้รวมกัน เพราะ Arduino IDE จะรวมทุก `.ino` ในโฟลเดอร์เดียวเป็นโปรแกรมเดียว
 
 การต่อวงจร: PMS5003 TX→GPIO16, RX→GPIO17 / OLED SDA→21, SCL→22 / อินพุต PWM ของโมดูลพัดลม→GPIO4 / อินพุตโมดูลไฟ→GPIO18
 
@@ -100,10 +103,12 @@ curl -X POST http://localhost:3000/api/device/telemetry \
 
 - เปิด `/classroom` จากปุ่ม **ควบคุมห้องเรียน** บน Dashboard; ใช้ PIN/session เดียวกัน
 - ก่อนใช้งานครั้งแรก ให้นำ `supabase/schema.sql` ไปรันซ้ำใน Supabase SQL Editor เพื่อเพิ่มคอลัมน์ห้องเรียน
-- `AirSense.ino` ทำหน้าที่ Gateway: รับ telemetry/คำสั่งจาก API และส่งต่อผ่าน ESP-NOW
-- ใน Serial Monitor ของ Gateway จด `Gateway MAC` และ `Wi-Fi channel` จากนั้นตั้ง `rightBoardAddress` และ `ESPNOW_WIFI_CHANNEL` ใน `AutomaticClassroom.ino` ให้ตรงกัน แล้วอัปโหลดทั้งสองบอร์ด
-- ใช้ Wi-Fi 2.4 GHz และตั้ง channel ของเราเตอร์เป็นค่าคงที่เดียวกับ `ESPNOW_WIFI_CHANNEL` (ค่าเริ่มต้น 1); เมื่อเปลี่ยน channel ต้องอัปโหลดบอร์ดฝั่งซ้ายใหม่
-- Firmware ฝั่งห้องเรียนต้องใช้ ESP32 Arduino core 3.x และต้องมี Library `DHT sensor library` กับ `IRremoteESP8266` เพิ่มจากรายการข้างต้น
+- `AutomaticClassroomRushGateway/AutomaticClassroomRushGateway.ino` เป็น Gateway แยก: รับ ESP-NOW จากบอร์ดซ้าย แล้วส่ง telemetry/รับคำสั่งผ่าน API
+- คัดลอก `firmware/AutomaticClassroomRushGateway/secrets.example.h` เป็น `secrets.h` ในโฟลเดอร์เดียวกัน แล้วใส่ Wi-Fi, `API_BASE` URL HTTPS สาธารณะ, `DEVICE_TOKEN` และ Root CA; ใช้ `localhost` ไม่ได้ เพราะ ESP32 เข้าถึง localhost บนคอมพิวเตอร์ไม่ได้
+- ติดตั้ง ArduinoJson 7 และใช้ ESP32 Arduino core 3.x จากนั้นเปิดและอัปโหลด Gateway, `test_half_symtem_left_rush.ino` และ `test_half_symtem_right_rush.ino` ลงคนละบอร์ด
+- ใช้ Wi-Fi 2.4 GHz ตั้ง channel เราเตอร์เป็น 1 ให้ตรงกับ `ESPNOW_WIFI_CHANNEL` ของบอร์ดห้องเรียน แล้วรอข้อความ `classroom ONLINE` ใน Serial Monitor
+- ต้องให้ Gateway ส่ง telemetry ถึงเว็บที่ deploy สาธารณะ และตั้งค่า Supabase ตาม `.env` ของเว็บก่อน สถานะห้องเรียนบนหน้าเว็บจึงจะเป็น Online
+- Gateway นี้ส่งเฉพาะข้อมูลห้องเรียน ค่า PM จึงไม่ valid; อย่าเปิด Gateway นี้กับ `AirSense.ino` พร้อมกัน เพราะใช้ `DEVICE_ID` เดียวกัน
 - คำสั่งมีอายุ 60 วินาที; หน้าเว็บจะรายงานว่ายืนยันแล้วเมื่อบอร์ดฝั่งซ้าย echo command ID กลับมาใน telemetry
 
 ## สิ่งที่ปรับจากแผนเดิม (และเหตุผล)

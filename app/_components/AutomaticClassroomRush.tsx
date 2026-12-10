@@ -10,6 +10,8 @@ type Settings = {
   emergencyMode: boolean;
   targetAcTemp: number;
   irMode: number;
+  lightLeft: boolean;
+  lightRight: boolean;
 };
 
 const DEFAULT_SETTINGS: Settings = {
@@ -17,6 +19,8 @@ const DEFAULT_SETTINGS: Settings = {
   emergencyMode: false,
   targetAcTemp: 25,
   irMode: 0,
+  lightLeft: false,
+  lightRight: false,
 };
 
 const COMMAND_STATUS: Record<ClassroomCommandStatus, string> = {
@@ -33,7 +37,7 @@ const IR_MODES = [
   { value: 3, label: "เรียนรู้อุณหภูมิ", detail: "กดรีโมทเรียงจาก 20°C ถึง 30°C" },
 ];
 
-export default function ClassroomDashboard() {
+export default function AutomaticClassroomRush() {
   const [data, setData] = useState<ClassroomResponse | null>(null);
   const [settings, setSettings] = useState(DEFAULT_SETTINGS);
   const [initialized, setInitialized] = useState(false);
@@ -63,6 +67,8 @@ export default function ClassroomDashboard() {
             emergencyMode: next.command.emergencyMode,
             targetAcTemp: next.command.targetAcTemp,
             irMode: next.command.irMode,
+            lightLeft: next.command.lightLeft,
+            lightRight: next.command.lightRight,
           });
         }
         setInitialized(true);
@@ -99,7 +105,11 @@ export default function ClassroomDashboard() {
       const res = await fetch("/api/classroom", {
         method: "POST",
         headers: { "Content-Type": "application/json" },
-        body: JSON.stringify({ ...next, applyTarget }),
+        body: JSON.stringify({
+          ...next,
+          applyTarget,
+          applyLights: applyTarget ? false : (patch.lightLeft !== undefined || patch.lightRight !== undefined),
+        }),
       });
       if (res.status === 401) {
         window.location.reload();
@@ -141,8 +151,8 @@ export default function ClassroomDashboard() {
     <>
       <header className="header">
         <div>
-          <p className="muted small">AirSense · Automatic Classroom</p>
-          <h1>ควบคุมห้องเรียน</h1>
+          <p className="muted small">Automatic Classroom Rush</p>
+          <h1>ระบบจัดการห้องเรียนอัจฉริยะ</h1>
         </div>
         <div className="header-right">
           <span className={`badge ${online ? "online" : "offline"}`}>
@@ -198,6 +208,69 @@ export default function ClassroomDashboard() {
               {COMMAND_STATUS[command.status]}
             </span>
           )}
+        </div>
+
+        <div className="device-section">
+          <div>
+            <h3>เครื่องปรับอากาศ</h3>
+            <p className="muted small">สถานะจาก IR: {telemetry?.acIsOn ? "เปิดอยู่" : "ปิดอยู่"}</p>
+          </div>
+          <div className="quick-controls">
+            <button
+              className="btn danger"
+              disabled={controlsDisabled || settings.systemOff || settings.emergencyMode || settings.irMode !== 0}
+              onClick={() => sendCommand({ targetAcTemp: 0 }, true)}
+            >
+              ปิดแอร์
+            </button>
+            {[26, 25, 24].map((temp) => (
+              <button
+                key={temp}
+                className={`btn ${settings.targetAcTemp === temp ? "primary" : ""}`}
+                disabled={controlsDisabled || settings.systemOff || settings.emergencyMode || settings.irMode !== 0}
+                onClick={() => sendCommand({ targetAcTemp: temp }, true)}
+              >
+                {temp}°C
+              </button>
+            ))}
+          </div>
+        </div>
+
+        <div className="device-section">
+          <div>
+            <h3>ไฟในห้อง</h3>
+            <p className="muted small">ควบคุมมอเตอร์/สวิตช์ไฟด้านซ้ายและด้านขวา</p>
+          </div>
+          <div className="light-controls">
+            {([
+              ["lightLeft", "ไฟด้านซ้าย", "ซ้าย"],
+              ["lightRight", "ไฟด้านขวา", "ขวา"],
+            ] as const).map(([key, label, short]) => (
+              <div className="light-card" key={key}>
+                <div>
+                  <span className="light-icon" aria-hidden="true">●</span>
+                  <strong>{label}</strong>
+                </div>
+                <button
+                  className={`toggle ${settings[key] ? "active" : ""}`}
+                  role="switch"
+                  aria-checked={settings[key]}
+                  aria-label={`${settings[key] ? "ปิด" : "เปิด"}${short}`}
+                  disabled={controlsDisabled || settings.systemOff}
+                  onClick={() =>
+                    sendCommand(
+                      key === "lightLeft"
+                        ? { lightLeft: !settings.lightLeft }
+                        : { lightRight: !settings.lightRight },
+                    )
+                  }
+                >
+                  <span />
+                </button>
+                <span className="muted small">{settings[key] ? "เปิด" : "ปิด"}</span>
+              </div>
+            ))}
+          </div>
         </div>
 
         <div className="classroom-switches">
@@ -284,6 +357,8 @@ export default function ClassroomDashboard() {
           {" · "}โหมด IR {command.irMode}
           {" · "}ระบบ {command.systemOff ? "ปิด" : "เปิด"}
           {" · "}ฉุกเฉิน {command.emergencyMode ? "เปิด" : "ปิด"}
+          {" · "}ไฟซ้าย {command.lightLeft ? "เปิด" : "ปิด"}
+          {" · "}ไฟขวา {command.lightRight ? "เปิด" : "ปิด"}
         </p>
       )}
 
